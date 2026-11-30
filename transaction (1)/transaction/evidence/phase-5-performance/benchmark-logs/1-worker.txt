@@ -1,0 +1,25 @@
+﻿2026-11-30T17:57:08.956+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : TRANSFER started | txnId=LOAD-M-7fd92e2b-bec6-4b70-80a9-e1f0ca40b795 from=PF1796041120967-16 to=PF1796041120967-17 amount=10
+2026-11-30T17:57:08.991+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : TRANSFER success | txnId=LOAD-M-7fd92e2b-bec6-4b70-80a9-e1f0ca40b795 from=PF1796041120967-16 to=PF1796041120967-17 amount=10
+2026-11-30T17:57:08.997+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : DEPOSIT started | txnId=LOAD-M-c49f0b9f-8c47-4148-b732-8f3c333160f6 account=PF1796041120967-17 amount=10
+2026-11-30T17:57:09.000+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : DEPOSIT success | txnId=LOAD-M-c49f0b9f-8c47-4148-b732-8f3c333160f6 account=PF1796041120967-17 newBalance=1000000009.0000
+2026-11-30T17:57:09.007+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : TRANSFER started | txnId=LOAD-M-12ccfa16-6e6d-446e-a774-a0ecb0e216dd from=PF1796041120967-19 to=PF1796041120967-20 amount=10
+2026-11-30T17:57:09.039+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : TRANSFER success | txnId=LOAD-M-12ccfa16-6e6d-446e-a774-a0ecb0e216dd from=PF1796041120967-19 to=PF1796041120967-20 amount=10
+2026-11-30T17:57:09.047+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : TRANSFER started | txnId=LOAD-M-5eb23eec-b5d0-4813-a6f3-ee71239f9eac from=PF1796041120967-22 to=PF1796041120967-23 amount=10
+2026-11-30T17:57:09.078+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : TRANSFER success | txnId=LOAD-M-5eb23eec-b5d0-4813-a6f3-ee71239f9eac from=PF1796041120967-22 to=PF1796041120967-23 amount=10
+2026-11-30T17:57:09.089+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : DEPOSIT started | txnId=LOAD-M-a6a17fae-68a7-4b84-866c-9679cc60365c account=PF1796041120967-23 amount=10
+2026-11-30T17:57:09.092+05:30  INFO 13080 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : DEPOSIT success | txnId=LOAD-M-a6a17fae-68a7-4b84-866c-9679cc60365c account=PF1796041120967-23 newBalance=1000000009.0000
+   pool balances -> actual=24999999975.0000 expected=24999999975 nonNegative=true (d=16667 w=16667 t=16666)
+1            50000     50000        0         0     507.15      98.59     19.63    true | pool 0/10
+   cleanup -> perf test data removed
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 524.1 s -- in com.banking.transaction.service.TransactionPerformanceTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  08:49 min
+[INFO] Finished at: 2026-11-30T17:57:16+05:30
+[INFO] ------------------------------------------------------------------------

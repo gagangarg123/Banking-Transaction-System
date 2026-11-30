@@ -293,11 +293,10 @@ public TransactionResponse withdraw(TransactionRequest request) {
     }
 
     if (transactionRepository.existsByTransactionId(request.getTransactionId())) {
-        return recordFailure(
-                request,
-                Transaction.TransactionType.WITHDRAWAL,
-                "Duplicate transactionId: " + request.getTransactionId()
-        );
+        // Same as deposit: reject WITHOUT persisting — a row with this ID already exists,
+        // and recordFailure would violate uk_transaction_id.
+        return response(request, "FAILED",
+                "Duplicate transactionId: " + request.getTransactionId());
     }
 
     String accountNumber = request.getSourceAccount();
@@ -417,7 +416,7 @@ public TransactionResponse withdraw(TransactionRequest request) {
             return recordRejection(request, Transaction.TransactionType.TRANSFER,
                     "Amount must be positive");
         }
-
+        
         // 2. Both accounts required
         String sourceNumber = request.getSourceAccount();
         String destNumber = request.getDestinationAccount();
@@ -434,9 +433,9 @@ public TransactionResponse withdraw(TransactionRequest request) {
                     "Cannot transfer to the same account");
         }
 
-        // 4. Idempotency
+        // 4. Idempotency — reject WITHOUT persisting (row with this ID already exists)
         if (transactionRepository.existsByTransactionId(request.getTransactionId())) {
-            return recordFailure(request, Transaction.TransactionType.TRANSFER,
+            return response(request, "FAILED",
                     "Duplicate transactionId: " + request.getTransactionId());
         }
 

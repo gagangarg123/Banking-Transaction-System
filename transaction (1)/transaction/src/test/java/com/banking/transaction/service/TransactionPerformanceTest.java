@@ -9,11 +9,13 @@ import com.banking.transaction.repository.AccountRepository;
 import com.banking.transaction.repository.CustomerRepository;
 import com.banking.transaction.util.TransactionWorkloadGenerator;
 import com.zaxxer.hikari.HikariDataSource;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
@@ -34,6 +36,7 @@ class TransactionPerformanceTest {
     @Autowired CustomerRepository customerRepository;
     @Autowired ExecutorServiceFactory executorFactory;
     @Autowired DataSource dataSource;
+    @Autowired JdbcTemplate jdbcTemplate;
     
     private static final int TOTAL_TXNS = 50000;             // spec: >= 50,000
     private static final BigDecimal AMOUNT = new BigDecimal("10");
@@ -41,6 +44,9 @@ class TransactionPerformanceTest {
     private static final int POOL_SIZE = 25;                  // accounts to spread locks across
     private List<String> pool = new ArrayList<>();
     private BigDecimal poolInitEach;
+    // balances at the start of the current run — updated after each validation
+    // so multiple benchmarks in one JVM don't see accumulated balances as errors
+    private Map<String, BigDecimal> baselineBalances = new HashMap<>();
 
     @BeforeAll
     void setup() {
@@ -54,7 +60,20 @@ class TransactionPerformanceTest {
             String num = "PF" + u + "-" + i;
             save(num, c, poolInitEach);
             pool.add(num);
+            baselineBalances.put(num, poolInitEach);
         }
+    }
+
+    // Auto-cleanup: remove all perf-test rows so the DB stays clean for the next run.
+    // Order matters — child rows (transactions/audit) before parent (accounts/customers).
+    @AfterAll
+    void cleanup() {
+        jdbcTemplate.update("DELETE FROM transaction_audit WHERE transaction_id LIKE 'LOAD-M-%' OR transaction_id LIKE 'BATCH-%'");
+        jdbcTemplate.update("DELETE FROM bank_transactions WHERE transaction_id LIKE 'LOAD-M-%' OR transaction_id LIKE 'BATCH-%'");
+        jdbcTemplate.update("DELETE FROM failed_transaction WHERE transaction_id LIKE 'LOAD-M-%' OR transaction_id LIKE 'BATCH-%'");
+        jdbcTemplate.update("DELETE FROM account WHERE account_number LIKE 'PF%'");
+        jdbcTemplate.update("DELETE FROM customers WHERE email LIKE 'perf-%@t.com'");
+        System.out.println("   cleanup -> perf test data removed");
     }
 
     private void save(String num, Customer c, BigDecimal bal) {
@@ -137,7 +156,7 @@ class TransactionPerformanceTest {
         // exact per-account deltas: deposit credits dest, withdrawal debits src,
         // transfer debits src + credits dest — computed from the actual request list
         Map<String, BigDecimal> expected = new HashMap<>();
-        for (String num : pool) expected.put(num, poolInitEach);
+        for (String num : pool) expected.put(num, baselineBalances.get(num));
         int deposits = 0, withdrawals = 0, transfers = 0;
         for (TransactionRequest r : requests) {
             switch (r.getType()) {
@@ -157,6 +176,7 @@ class TransactionPerformanceTest {
             if (a.getBalance().signum() < 0) nonNeg = false;
             actualTotal = actualTotal.add(a.getBalance());
             expectedTotal = expectedTotal.add(exp);
+            baselineBalances.put(num, a.getBalance());   // next run starts from here
         }
         // pool-wide conservation: transfers net zero, deposits add, withdrawals subtract
         ok = ok && nonNeg && actualTotal.compareTo(expectedTotal) == 0;
@@ -181,5 +201,6 @@ class TransactionPerformanceTest {
     @Test void benchmark_5_workers() throws Exception { printHeader(); runBenchmark(5); }
     @Test void benchmark_10_workers() throws Exception { printHeader(); runBenchmark(10); }
     @Test void benchmark_20_workers() throws Exception { printHeader(); runBenchmark(20); }
+
 }
 

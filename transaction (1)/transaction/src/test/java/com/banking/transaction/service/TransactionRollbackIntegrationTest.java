@@ -110,4 +110,44 @@ class TransactionRollbackIntegrationTest {
         assertEquals(0, new BigDecimal("400").compareTo(dst.getBalance()));
         assertTrue(transactionRepository.findByTransactionId(req.getTransactionId()).isPresent());
     }
+
+    @Test
+    void deposit_auditFailure_rollsBackBalance() {
+        when(auditRepository.save(any()))
+                .thenThrow(new RuntimeException("Simulated audit DB failure"));
+
+        TransactionRequest req = new TransactionRequest();
+        req.setTransactionId("RB-DEP-" + System.nanoTime());
+        req.setType("DEPOSIT");
+        req.setAmount(AMOUNT);
+        req.setDestinationAccount(destAcc);   // dest starts at 0
+
+        assertThrows(RuntimeException.class, () -> transactionService.deposit(req));
+
+        Account dst = accountRepository.findByAccountNumber(destAcc).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(dst.getBalance()),
+                "Deposit must be rolled back — balance stays 0");
+        assertTrue(transactionRepository.findByTransactionId(req.getTransactionId()).isEmpty(),
+                "No transaction row must exist after rollback");
+    }
+
+    @Test
+    void withdrawal_auditFailure_rollsBackBalance() {
+        when(auditRepository.save(any()))
+                .thenThrow(new RuntimeException("Simulated audit DB failure"));
+
+        TransactionRequest req = new TransactionRequest();
+        req.setTransactionId("RB-WD-" + System.nanoTime());
+        req.setType("WITHDRAWAL");
+        req.setAmount(AMOUNT);
+        req.setSourceAccount(sourceAcc);      // source starts at 1000
+
+        assertThrows(RuntimeException.class, () -> transactionService.withdraw(req));
+
+        Account src = accountRepository.findByAccountNumber(sourceAcc).orElseThrow();
+        assertEquals(0, SOURCE_INIT.compareTo(src.getBalance()),
+                "Withdrawal must be rolled back — balance stays 1000");
+        assertTrue(transactionRepository.findByTransactionId(req.getTransactionId()).isEmpty(),
+                "No transaction row must exist after rollback");
+    }
 }

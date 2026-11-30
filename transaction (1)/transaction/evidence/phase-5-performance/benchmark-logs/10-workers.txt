@@ -1,0 +1,25 @@
+﻿2026-11-30T17:37:48.377+05:30  INFO 7744 --- [transaction] [pool-3-thread-5] c.b.t.service.TransactionService         : TRANSFER success | txnId=LOAD-M-033216bc-bcfe-42f5-a683-59e7b0e88795 from=PF1796040304684-16 to=PF1796040304684-17 amount=10
+2026-11-30T17:37:48.379+05:30  INFO 7744 --- [transaction] [pool-3-thread-6] c.b.t.service.TransactionService         : WITHDRAW started | txnId=LOAD-M-012ac720-0d3c-4c6c-807f-d16f823b8288 account=PF1796040304684-24 amount=10
+2026-11-30T17:37:48.383+05:30  INFO 7744 --- [transaction] [pool-3-thread-4] c.b.t.service.TransactionService         : WITHDRAW success | txnId=LOAD-M-29faf399-43ec-4b26-a12a-5ee0b2b3b2b7 account=PF1796040304684-18 newBalance=1000000009.0000
+2026-11-30T17:37:48.388+05:30  INFO 7744 --- [transaction] [ool-3-thread-10] c.b.t.service.TransactionService         : DEPOSIT success | txnId=LOAD-M-8975b808-3bcb-4581-98ff-b2917c31525d account=PF1796040304684-17 newBalance=1000000009.0000
+2026-11-30T17:37:48.397+05:30  INFO 7744 --- [transaction] [pool-3-thread-2] c.b.t.service.TransactionService         : WITHDRAW success | txnId=LOAD-M-983ce359-d940-44e2-889e-ee34784024e6 account=PF1796040304684-21 newBalance=1000000009.0000
+2026-11-30T17:37:48.400+05:30  INFO 7744 --- [transaction] [pool-3-thread-7] c.b.t.service.TransactionService         : TRANSFER success | txnId=LOAD-M-a8cb4569-28f6-4ef5-8b78-c4206a84f06d from=PF1796040304684-19 to=PF1796040304684-20 amount=10
+2026-11-30T17:37:48.402+05:30  INFO 7744 --- [transaction] [pool-3-thread-3] c.b.t.service.TransactionService         : TRANSFER success | txnId=LOAD-M-9b7eecea-e96d-407a-9e63-4e15b3377ee9 from=PF1796040304684-22 to=PF1796040304684-23 amount=10
+2026-11-30T17:37:48.406+05:30  INFO 7744 --- [transaction] [pool-3-thread-1] c.b.t.service.TransactionService         : DEPOSIT success | txnId=LOAD-M-50bc4b9e-4780-40ae-bd04-1ef7c734555d account=PF1796040304684-20 newBalance=1000000009.0000
+2026-11-30T17:37:48.409+05:30  INFO 7744 --- [transaction] [pool-3-thread-6] c.b.t.service.TransactionService         : WITHDRAW success | txnId=LOAD-M-012ac720-0d3c-4c6c-807f-d16f823b8288 account=PF1796040304684-24 newBalance=1000000009.0000
+2026-11-30T17:37:48.409+05:30  INFO 7744 --- [transaction] [pool-3-thread-8] c.b.t.service.TransactionService         : DEPOSIT success | txnId=LOAD-M-4591e1a7-8724-40a7-b0cc-da2b72bd666f account=PF1796040304684-23 newBalance=1000000009.0000
+   pool balances -> actual=24999999975.0000 expected=24999999975 nonNegative=true (d=16667 w=16667 t=16666)
+10           50000     50000        0         0     162.76     307.20     35.67    true | pool 0/10
+   cleanup -> perf test data removed
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 180.6 s -- in com.banking.transaction.service.TransactionPerformanceTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  03:06 min
+[INFO] Finished at: 2026-11-30T17:37:56+05:30
+[INFO] ------------------------------------------------------------------------
