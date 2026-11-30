@@ -82,4 +82,40 @@ public class TransactionWorkloadGenerator {
         }
         return requests;
     }
+
+    /**
+     * Pool-based mixed workload: 1/3 DEPOSIT, 1/3 WITHDRAWAL, 1/3 TRANSFER.
+     * Transaction type by i % 3; accounts assigned round-robin from the pool
+     * so row locks distribute across many accounts instead of 3 hot rows.
+     * All pool accounts must be funded (withdrawals/transfers debit them).
+     */
+    public static List<TransactionRequest> mixedWorkload(
+            List<String> pool, int count, BigDecimal amount) {
+
+        List<TransactionRequest> requests = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            TransactionRequest r = new TransactionRequest();
+            r.setTransactionId("LOAD-M-" + UUID.randomUUID());
+            r.setAmount(amount);
+            String acc = pool.get(i % pool.size());
+            String other = pool.get((i + 1) % pool.size());
+            switch (i % 3) {
+                case 0 -> {
+                    r.setType("DEPOSIT");
+                    r.setDestinationAccount(acc);
+                }
+                case 1 -> {
+                    r.setType("WITHDRAWAL");
+                    r.setSourceAccount(acc);
+                }
+                default -> {
+                    r.setType("TRANSFER");
+                    r.setSourceAccount(acc);
+                    r.setDestinationAccount(other);
+                }
+            }
+            requests.add(r);
+        }
+        return requests;
+    }
 }

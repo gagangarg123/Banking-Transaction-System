@@ -38,8 +38,9 @@ class TransactionRollbackIntegrationTest {
     @BeforeEach
     void setup() {
         String u = String.valueOf(System.currentTimeMillis());
-        Customer c = customerRepository.save(
-                new Customer("RollbackTest", "rb-" + u + "@t.com", "0"));
+        Customer c = new Customer("RollbackTest", "rb-" + u + "@t.com", "0");
+        c.setPassword("test123");
+        customerRepository.save(c);
 
         sourceAcc = "RBS-" + u;
         destAcc   = "RBD-" + u;

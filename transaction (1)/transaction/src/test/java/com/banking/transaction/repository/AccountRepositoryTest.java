@@ -40,9 +40,9 @@ class AccountRepositoryTest {
     @Test
     void save_andFindByAccountNumber_works() {
 
-        Customer customer = customerRepository.save(
-                new Customer("C1", "c1@test.com", "111")
-        );
+        Customer customer = new Customer("C1", "c1@test.com", "111");
+        customer.setPassword("test123");
+        customerRepository.save(customer);
 
         Account savedAccount = accountRepository.save(
                 createAccount("ACC-T01", customer)
@@ -63,9 +63,9 @@ class AccountRepositoryTest {
     @Test
     void findByAccountNumberWithLock_returnsAccount() {
 
-        Customer customer = customerRepository.save(
-                new Customer("C2", "c2@test.com", "222")
-        );
+        Customer customer = new Customer("C2", "c2@test.com", "222");
+        customer.setPassword("test123");
+        customerRepository.save(customer);
 
         accountRepository.save(
                 createAccount("ACC-T02", customer)
@@ -86,9 +86,9 @@ class AccountRepositoryTest {
     @Test
     void findByCustomerId_returnsAccounts() {
 
-        Customer customer = customerRepository.save(
-                new Customer("C3", "c3@test.com", "333")
-        );
+        Customer customer = new Customer("C3", "c3@test.com", "333");
+        customer.setPassword("test123");
+        customerRepository.save(customer);
 
         accountRepository.save(
                 createAccount("ACC-T03", customer)

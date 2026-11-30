@@ -17,7 +17,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
@@ -32,26 +35,26 @@ class TransactionPerformanceTest {
     @Autowired ExecutorServiceFactory executorFactory;
     @Autowired DataSource dataSource;
     
-    private static final int TOTAL_TXNS = 1000;              // spec: >= 50,000
+    private static final int TOTAL_TXNS = 50000;             // spec: >= 50,000
     private static final BigDecimal AMOUNT = new BigDecimal("10");
     private static final int[] WORKER_COUNTS = {1, 5, 10, 20};
-    private String depositAcc, txnAcc, destAcc;
-    private BigDecimal depositAccInit, txnAccInit, destAccInit;
+    private static final int POOL_SIZE = 25;                  // accounts to spread locks across
+    private List<String> pool = new ArrayList<>();
+    private BigDecimal poolInitEach;
 
     @BeforeAll
     void setup() {
         String u = String.valueOf(System.currentTimeMillis());
-        Customer c = customerRepository.save(
-                new Customer("Perf", "perf-" + u + "@t.com", "0"));
+        Customer c = new Customer("Perf", "perf-" + u + "@t.com", "0");
+        c.setPassword("test123");
+        customerRepository.save(c);
 
-        depositAcc = "PFD-" + u;   txnAcc = "PFT-" + u;   destAcc = "PFDST-" + u;
-        depositAccInit = new BigDecimal("0");
-        txnAccInit     = new BigDecimal("999999999");       // funds withdrawals+transfers
-        destAccInit    = new BigDecimal("0");
-
-        save(depositAcc, c, depositAccInit);
-        save(txnAcc,     c, txnAccInit);
-        save(destAcc,    c, destAccInit);
+        poolInitEach = new BigDecimal("999999999");
+        for (int i = 0; i < POOL_SIZE; i++) {
+            String num = "PF" + u + "-" + i;
+            save(num, c, poolInitEach);
+            pool.add(num);
+        }
     }
 
     private void save(String num, Customer c, BigDecimal bal) {
@@ -71,7 +74,7 @@ class TransactionPerformanceTest {
     private void runBenchmark(int workers) throws Exception {
         // Fresh workload per run — same shape, unique IDs (UUID inside generator)
         List<TransactionRequest> requests =
-                TransactionWorkloadGenerator.mixedWorkload(depositAcc, txnAcc, destAcc, TOTAL_TXNS, AMOUNT);
+                TransactionWorkloadGenerator.mixedWorkload(pool, TOTAL_TXNS, AMOUNT);
 
         ExecutorService executor = executorFactory.createExecutor(workers);
         AtomicInteger success = new AtomicInteger();
@@ -129,33 +132,42 @@ class TransactionPerformanceTest {
         };
     }
 
-    /** Expected balances computed from the workload, compared with real DB values. */
+    /** Expected per-account balances computed from the workload, compared with real DB values. */
     private boolean validateBalances(List<TransactionRequest> requests) {
-        BigDecimal expDeposit = depositAccInit, expTxn = txnAccInit, expDest = destAccInit;
+        // exact per-account deltas: deposit credits dest, withdrawal debits src,
+        // transfer debits src + credits dest — computed from the actual request list
+        Map<String, BigDecimal> expected = new HashMap<>();
+        for (String num : pool) expected.put(num, poolInitEach);
         int deposits = 0, withdrawals = 0, transfers = 0;
         for (TransactionRequest r : requests) {
             switch (r.getType()) {
-                case "DEPOSIT"    -> { expDeposit = expDeposit.add(r.getAmount()); deposits++; }
-                case "WITHDRAWAL" -> { expTxn = expTxn.subtract(r.getAmount()); withdrawals++; }
-                case "TRANSFER"   -> { expTxn = expTxn.subtract(r.getAmount());
-                                       expDest = expDest.add(r.getAmount()); transfers++; }
+                case "DEPOSIT"    -> { add(expected, r.getDestinationAccount(), r.getAmount()); deposits++; }
+                case "WITHDRAWAL" -> { add(expected, r.getSourceAccount(), r.getAmount().negate()); withdrawals++; }
+                case "TRANSFER"   -> { add(expected, r.getSourceAccount(), r.getAmount().negate());
+                                       add(expected, r.getDestinationAccount(), r.getAmount()); transfers++; }
             }
         }
-        Account d = accountRepository.findByAccountNumber(depositAcc).orElseThrow();
-        Account t = accountRepository.findByAccountNumber(txnAcc).orElseThrow();
-        Account s = accountRepository.findByAccountNumber(destAcc).orElseThrow();
 
-        boolean ok = d.getBalance().compareTo(expDeposit) == 0
-                  && t.getBalance().compareTo(expTxn) == 0
-                  && s.getBalance().compareTo(expDest) == 0
-                  && t.getBalance().signum() >= 0
-                  && s.getBalance().signum() >= 0
-                  && d.getBalance().signum() >= 0;
+        BigDecimal actualTotal = BigDecimal.ZERO, expectedTotal = BigDecimal.ZERO;
+        boolean nonNeg = true, ok = true;
+        for (String num : pool) {
+            Account a = accountRepository.findByAccountNumber(num).orElseThrow();
+            BigDecimal exp = expected.get(num);
+            if (a.getBalance().compareTo(exp) != 0) ok = false;
+            if (a.getBalance().signum() < 0) nonNeg = false;
+            actualTotal = actualTotal.add(a.getBalance());
+            expectedTotal = expectedTotal.add(exp);
+        }
+        // pool-wide conservation: transfers net zero, deposits add, withdrawals subtract
+        ok = ok && nonNeg && actualTotal.compareTo(expectedTotal) == 0;
 
-        System.out.printf("   balances -> deposit:%s(exp %s) txn:%s(exp %s) dest:%s(exp %s) txns[d=%d w=%d t=%d]%n",
-                d.getBalance(), expDeposit, t.getBalance(), expTxn, s.getBalance(), expDest,
-                deposits, withdrawals, transfers);
+        System.out.printf("   pool balances -> actual=%s expected=%s nonNegative=%s (d=%d w=%d t=%d)%n",
+                actualTotal, expectedTotal, nonNeg, deposits, withdrawals, transfers);
         return ok;
+    }
+
+    private void add(Map<String, BigDecimal> map, String acc, BigDecimal delta) {
+        map.put(acc, map.get(acc).add(delta));
     }
 
     // ---------------- tests: one per worker count ----------------

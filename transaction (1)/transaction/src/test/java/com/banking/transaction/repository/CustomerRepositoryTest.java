@@ -26,6 +26,7 @@ class CustomerRepositoryTest {
                 "repo@test.com",
                 "9998887776"
         );
+        customer.setPassword("test123");
 
         // Act: Save customer in database
         customerRepository.save(customer);
