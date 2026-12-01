@@ -28,6 +28,9 @@ class CustomerServiceTest {
     @Mock
     private CustomerRepository customerRepository;
 
+    @Mock
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private CustomerService customerService;
 
@@ -50,6 +53,8 @@ class CustomerServiceTest {
                 .thenAnswer(inv -> {
                     return inv.getArgument(0);
                 });
+
+        when(passwordEncoder.encode(any())).thenReturn("hashed");
 
         CustomerResponse res = customerService.createCustomer(
                 request("Gagan", "a@b.com", "999"));

@@ -4,19 +4,89 @@ Banking Transaction Processing System — **MySQL 8 (InnoDB)**, mapped with Spri
 
 Database: `banking_transaction_system`
 
-## Entity-Relationship Overview
+## Entity-Relationship Diagram
 
-```
-customers (1) ────────< account (N)
-                          │  (linked by account_number, not FK)
-                          ▼
-transaction ────────< transaction_audit   (linked by transaction_id)
-        └──────────< failed_transaction   (linked by transaction_id)
+```mermaid
+flowchart LR
+    subgraph CUSTOMERS["customers"]
+        C1["id BIGINT PK"]
+        C2["name VARCHAR(100)"]
+        C3["email VARCHAR(150) UK"]
+        C4["phone VARCHAR(20)"]
+        C5["password VARCHAR(255)"]
+        C6["created_at / updated_at DATETIME(6)"]
+    end
+
+    subgraph ACCOUNT["account"]
+        A1["account_id BIGINT PK"]
+        A2["account_number VARCHAR(255) UK"]
+        A3["customer_id BIGINT FK"]
+        A4["balance DECIMAL(19,4) CHECK ≥ 0"]
+        A5["status VARCHAR CHECK ACTIVE/INACTIVE/FROZEN"]
+        A6["account_type VARCHAR CHECK SAVINGS/CURRENT"]
+        A7["daily_withdrawal_limit / daily_transfer_limit DECIMAL(19,4)"]
+        A8["version BIGINT"]
+        A9["created_at / updated_at DATETIME(6)"]
+    end
+
+    subgraph TRANSACTION["transaction"]
+        T1["id BIGINT PK"]
+        T2["transaction_id VARCHAR(64) UK"]
+        T3["type VARCHAR CHECK DEPOSIT/WITHDRAWAL/TRANSFER/REVERSAL"]
+        T4["status VARCHAR CHECK SUCCESS/FAILED/REJECTED"]
+        T5["amount DECIMAL(19,4) CHECK > 0"]
+        T6["source_account VARCHAR(20)"]
+        T7["destination_account VARCHAR(20)"]
+        T8["failure_reason TEXT"]
+        T9["processed_by VARCHAR(100)"]
+        T10["reversed BOOLEAN"]
+        T11["created_at / updated_at DATETIME(6)"]
+    end
+
+    subgraph AUDIT["transaction_audit"]
+        U1["id BIGINT PK"]
+        U2["transaction_id VARCHAR(64)"]
+        U3["account_number VARCHAR(20)"]
+        U4["operation VARCHAR(20)"]
+        U5["result VARCHAR(20)"]
+        U6["thread_name VARCHAR(100)"]
+        U7["duration_ms BIGINT"]
+        U8["error_message TEXT"]
+        U9["created_at DATETIME(6)"]
+    end
+
+    subgraph FAILED["failed_transaction"]
+        F1["id BIGINT PK"]
+        F2["transaction_id VARCHAR(64)"]
+        F3["account_number VARCHAR(20)"]
+        F4["operation VARCHAR(20)"]
+        F5["amount DECIMAL(19,4)"]
+        F6["error_category VARCHAR(50)"]
+        F7["error_message TEXT"]
+        F8["stack_trace TEXT"]
+        F9["thread_name VARCHAR(100)"]
+        F10["created_at DATETIME(6)"]
+    end
+
+    CUSTOMERS ||--o{ ACCOUNT : "customer_id → id (FK)"
+    ACCOUNT ||--o{ TRANSACTION : "account_number = source/destination (soft)"
+    TRANSACTION ||--o{ AUDIT : "transaction_id (soft)"
+    TRANSACTION ||--o{ FAILED : "transaction_id (soft)"
 ```
 
-- `account.customer_id` → `customers.id` — the only real FK.
-- Transactions reference accounts by **`account_number` string** (business key), not numeric IDs.
-- `transaction_audit` and `failed_transaction` reference `transaction.transaction_id` — audit trail is append-only, no FK (kept independent so audit survives).
+## Relationship notes
+
+### Relationship notes
+
+| Relationship | Type | Link column | FK? |
+|---|---|---|---|
+| customers → account | 1 : N | `account.customer_id → customers.id` | ✅ real FK |
+| account → transaction (source) | 1 : N | `transaction.source_account = account.account_number` | ❌ business key |
+| account → transaction (dest) | 1 : N | `transaction.destination_account = account.account_number` | ❌ business key |
+| transaction → transaction_audit | 1 : N | `transaction_audit.transaction_id = transaction.transaction_id` | ❌ soft link (audit survives rollback) |
+| transaction → failed_transaction | 1 : N | `failed_transaction.transaction_id = transaction.transaction_id` | ❌ soft link |
+
+> **Why soft links:** transactions lock accounts by `account_number` (row-level `FOR UPDATE`), and audit/failed tables must persist even when the parent transaction rolls back — so they reference business keys, not surrogate FKs.
 
 ## Table Catalog
 
