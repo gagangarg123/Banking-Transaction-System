@@ -20,11 +20,14 @@ public class CustomerService {
 
     private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     public CustomerService(CustomerRepository customerRepository,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           EmailService emailService) {
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -41,7 +44,14 @@ public class CustomerService {
         customer.setPhone(request.getPhone().trim());
         customer.setPassword(passwordEncoder.encode(request.getPassword()));
 
-        return convertToResponse(customerRepository.save(customer));
+        Customer saved = customerRepository.save(customer);
+
+        // Email login credentials — account is created separately later,
+        // so account number is sent as "pending".
+        emailService.sendWelcomeCredentials(normalizedEmail, saved.getName(),
+                request.getPassword(), "Will be assigned when account is created");
+
+        return convertToResponse(saved);
     }
 
     @Transactional(readOnly = true)

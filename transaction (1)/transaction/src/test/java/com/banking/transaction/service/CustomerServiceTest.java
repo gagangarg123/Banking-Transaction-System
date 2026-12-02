@@ -31,6 +31,9 @@ class CustomerServiceTest {
     @Mock
     private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
+    @Mock
+    private com.banking.transaction.service.EmailService emailService;
+
     @InjectMocks
     private CustomerService customerService;
 

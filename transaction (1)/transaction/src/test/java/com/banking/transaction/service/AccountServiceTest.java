@@ -32,6 +32,9 @@ class AccountServiceTest {
     @Mock
     private CustomerRepository customerRepository;
 
+    @Mock
+    private com.banking.transaction.service.EmailService emailService;
+
     @InjectMocks
     private AccountService accountService;
 

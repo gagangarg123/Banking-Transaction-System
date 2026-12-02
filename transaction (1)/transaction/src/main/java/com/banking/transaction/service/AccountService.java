@@ -24,11 +24,14 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
-    
+    private final EmailService emailService;
+
     public AccountService(AccountRepository accountRepository,
-                          CustomerRepository customerRepository) {
+                          CustomerRepository customerRepository,
+                          EmailService emailService) {
         this.accountRepository = accountRepository;
         this.customerRepository = customerRepository;
+        this.emailService = emailService;
     }
 
     // ==================== CREATE ACCOUNT ====================
@@ -99,7 +102,12 @@ public class AccountService {
         // 10. Save account
         Account savedAccount = accountRepository.save(account);
 
-        // 11. Convert entity to DTO
+        // 11. Email account details to the customer
+        emailService.sendAccountDetails(customer.getEmail(), customer.getName(),
+                savedAccount.getAccountNumber(), savedAccount.getAccountType().name(),
+                savedAccount.getBalance().toPlainString());
+
+        // 12. Convert entity to DTO
         return toResponse(savedAccount);
     }
 
