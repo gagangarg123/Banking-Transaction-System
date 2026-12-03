@@ -21,7 +21,7 @@ flowchart LR
         A1["account_id BIGINT PK"]
         A2["account_number VARCHAR(255) UK"]
         A3["customer_id BIGINT FK"]
-        A4["balance DECIMAL(19,4) CHECK ≥ 0"]
+        A4["balance DECIMAL(19,4) CHECK >= 0"]
         A5["status VARCHAR CHECK ACTIVE/INACTIVE/FROZEN"]
         A6["account_type VARCHAR CHECK SAVINGS/CURRENT"]
         A7["daily_withdrawal_limit / daily_transfer_limit DECIMAL(19,4)"]
@@ -29,7 +29,7 @@ flowchart LR
         A9["created_at / updated_at DATETIME(6)"]
     end
 
-    subgraph TRANSACTION["transaction"]
+    subgraph TRANSACTION["bank_transactions"]
         T1["id BIGINT PK"]
         T2["transaction_id VARCHAR(64) UK"]
         T3["type VARCHAR CHECK DEPOSIT/WITHDRAWAL/TRANSFER/REVERSAL"]
@@ -68,10 +68,10 @@ flowchart LR
         F10["created_at DATETIME(6)"]
     end
 
-    CUSTOMERS ||--o{ ACCOUNT : "customer_id → id (FK)"
-    ACCOUNT ||--o{ TRANSACTION : "account_number = source/destination (soft)"
-    TRANSACTION ||--o{ AUDIT : "transaction_id (soft)"
-    TRANSACTION ||--o{ FAILED : "transaction_id (soft)"
+    CUSTOMERS -->|"customer_id = id (FK)"| ACCOUNT
+    ACCOUNT -->|"account_number = source/destination (soft)"| TRANSACTION
+    TRANSACTION -->|"transaction_id (soft)"| AUDIT
+    TRANSACTION -->|"transaction_id (soft)"| FAILED
 ```
 
 ## Relationship notes
