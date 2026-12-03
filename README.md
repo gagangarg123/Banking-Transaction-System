@@ -30,6 +30,8 @@ A concurrent, audit-ready banking backend built with **Java 17, Spring Boot, Spr
 | Reversal | Compensating reversal transactions for successful operations |
 | Reports | Top accounts by volume, failures by reason, daily amounts by type, customer history, threshold queries |
 | Auth | JWT login, BCrypt passwords, role-based access (ADMIN / CUSTOMER) |
+| Email | SMTP notifications — login credentials + account details |
+| Multi-account | One customer can hold multiple accounts (UI selector + APIs) |
 | Frontend | React admin + customer dashboards — transactions, accounts, reports, auth |
 | Performance | 50k-transaction benchmarks at 1/5/10/20 workers with balance-conservation proof |
 
@@ -86,8 +88,9 @@ Newgen-project/
 │   ├── src/test/java/...  unit + @SpringBootTest integration tests
 │   └── evidence/          ← benchmark + test evidence (phase-5, phase-6)
 ├── frontend/              ← React + Vite UI
-├── database/              ← schema.sql, seed-data.sql, reports.sql
-└── docs/                  ← database-design.md
+├── database/              ← schema.sql, seed-data.sql, reports.sql, query-analysis.sql
+└── docs/                  ← architecture, database-design, entity-relationship,
+                             design-document, performance-benchmark
 ```
 
 ## Getting started
@@ -199,8 +202,10 @@ Every run verified **exact balance conservation** across all 25 accounts (`actua
 | `MultiThreadedTransactionCorrectnessTest` | ₹10,000 account, concurrent ₹6,000 + ₹7,000 withdrawals → exactly one succeeds |
 | `TransactionRollbackIntegrationTest` | Audit-failure injection → deposit/withdrawal/transfer all roll back |
 | `TransactionIdempotencyIntegrationTest` | Duplicate `transactionId` rejected; balance applied once |
+| `AccountIntegrationTest` | Real-DB account creation, freeze/unfreeze, multi-account, duplicates |
 | `TransactionServiceTest`, `AccountServiceTest`, `CustomerServiceTest` | Unit tests (Mockito) |
 | `TransactionRetrievalIntegrationTest` | History/filter endpoints on real DB |
+| Repository tests (`@DataJpaTest`) | Custom queries incl. `FOR UPDATE` lock lookup |
 
 Evidence (surefire reports + result summaries) lives in `transaction (1)/transaction/evidence/` — see `phase-5-performance/` and `phase-6/`.
 
@@ -213,4 +218,4 @@ mvn test
 
 ## Database
 
-Tables: `customers`, `account`, `bank_transactions`, `transaction_audit`, `failed_transaction` — DDL in `database/schema.sql`, seed data in `database/seed-data.sql`, report queries in `database/reports.sql`. Design notes in `docs/database-design.md`.
+Tables: `customers`, `account`, `bank_transactions`, `transaction_audit`, `failed_transaction` — DDL in `database/schema.sql`, seed data in `database/seed-data.sql`, report queries in `database/reports.sql`, `EXPLAIN ANALYZE` query analysis in `database/query-analysis.sql`. Design notes in `docs/` (architecture, database-design, entity-relationship, design-document, performance-benchmark).
