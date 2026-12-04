@@ -105,7 +105,80 @@ UI → JWT → `TransactionController` → `TransactionService.transfer()`
 | Unexpected error | Rollback → 500 `{status, message}` |
 | Email failure | Warn log only — DB unaffected |
 
-## 7. Design Decisions
+## 7. Service Classification & Call Flow
+
+All backend services and how a request travels through them:
+
+```
+                        ┌─────────────────────────────────────────────┐
+                        │              CONTROLLERS                    │
+                        │ Auth · Customer · Account · Transaction     │
+                        │ Report · Reversal · Health                   │
+                        └──────────────────┬──────────────────────────┘
+                                           │ @Valid DTOs
+        ┌──────────────────────────────────┼──────────────────────────────────┐
+        ▼                                  ▼                                  ▼
+┌───────────────┐                ┌──────────────────┐               ┌──────────────────┐
+│  AuthService  │                │ TransactionService│              │  AccountService  │
+│ login → JWT   │                │ deposit/withdraw │              │ create/freeze/   │
+│               │                │ transfer/reverse │              │ limits           │
+└───────┬───────┘                └────────┬─────────┘              └────────┬─────────┘
+        │                                 │                                 │
+        ▼                                 ▼                                 ▼
+┌───────────────┐                ┌──────────────────┐               ┌──────────────────┐
+│ CustomerService│               │ ReversalService  │               │ ReportService    │
+│ CRUD + email  │                │ compensating txn │               │ 5 SQL reports    │
+└───────┬───────┘                └────────┬─────────┘              └────────┬─────────┘
+        │                                 │                                 │
+        └──────────────┬──────────────────┴──────────────────┬──────────────┘
+                       ▼                                     ▼
+              ┌─────────────────┐                  ┌─────────────────┐
+              │   EmailService  │                  │    JwtService   │
+              │ SMTP credentials│                  │ token issue/    │
+              │ + acct details  │                  │ verify          │
+              └─────────────────┘                  └─────────────────┘
+                       │                                     │
+                       ▼                                     ▼
+              ┌─────────────────────────────────────────────────────┐
+              │                 REPOSITORIES                        │
+              │ CustomerRepo · AccountRepo (FOR UPDATE) ·          │
+              │ TransactionRepo · AuditRepo · FailedRepo           │
+              └──────────────────────────┬──────────────────────────┘
+                                         ▼
+                              ┌─────────────────────┐
+                              │   MySQL 8           │
+                              │ customers · account │
+                              │ bank_transactions   │
+                              │ transaction_audit   │
+                              │ failed_transaction  │
+                              └─────────────────────┘
+```
+
+### Service classification
+
+| Category | Services | Role |
+|---|---|---|
+| **Auth** | `AuthService`, `JwtService` | Login, token issue/verify, BCrypt |
+| **Core banking** | `TransactionService`, `ReversalService` | deposit/withdraw/transfer + reversal |
+| **Administration** | `CustomerService`, `AccountService`, `AdminOnboardingService` | CRUD, freeze, limits, onboarding |
+| **Reporting** | `ReportService` | 5 SQL reports |
+| **Notification** | `EmailService` | SMTP credentials + account details |
+| **Infra** | `ExecutorServiceFactory` | bounded thread pools for benchmarks |
+
+### Example call chain — customer transfer
+
+```
+Transfer.jsx → POST /api/transactions/transfer
+  → TransactionController.transfer()        (@Valid TransferRequest)
+    → TransactionService.transfer()         (@Transactional)
+      → existsByTransactionId check
+      → findByAccountNumberWithLock ×2      (sorted FOR UPDATE)
+      → balance/limit checks
+      → balance updates + save txn + 2 audits
+      → COMMIT → TransactionResponse
+```
+
+## 8. Design Decisions
 
 - **Pessimistic locking** (`FOR UPDATE`) over pure optimistic — hot accounts, deterministic serialization.
 - **Sorted lock order** for transfers — circular wait impossible.
@@ -114,7 +187,7 @@ UI → JWT → `TransactionController` → `TransactionService.transfer()`
 - **`REQUIRES_NEW`** for `failed_transaction` — failure record commits even when main txn rolls back.
 - **DTOs everywhere** — API contract decoupled from entities.
 
-## 8. Related Docs
+## 9. Related Docs
 
 - `design-document.md` — full technical design + testing evidence
 - `database-design.md` — schema & constraints
