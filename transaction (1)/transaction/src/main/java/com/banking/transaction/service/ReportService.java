@@ -42,8 +42,8 @@ public class ReportService {
     public List<Map<String, Object>> getAccountsAboveCount(long threshold) {
         return transactionRepository.accountsAboveTransactionCount(threshold).stream()
                 .map(r -> Map.<String, Object>of(
-                        "accountNumber", r[0],
-                        "transactionCount", ((Number) r[1]).longValue()))
+                        "accountNumber", r[0], //account number
+                        "transactionCount", ((Number) r[1]).longValue())) //transaction count
                 .toList();
     }
 
@@ -53,6 +53,12 @@ public class ReportService {
         return failedTransactionRepository.countByCategory().stream()
                 .map(r -> Map.<String, Object>of("reason", r[0], "count", r[1]))
                 .toList();
+    }
+
+    // All failed_transaction rows, newest first — for the admin failed-transactions page
+    @Transactional(readOnly = true)
+    public List<com.banking.transaction.models.FailedTransaction> getFailedTransactionRows() {
+        return failedTransactionRepository.findAllByOrderByCreatedAtDesc();
     }
 
     // Daily totals per transaction type, completed txns only, [from, to] inclusive
@@ -69,25 +75,25 @@ public class ReportService {
     }
 
     // Paged transaction history across all of a customer's accounts
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) //used for transaction operations 
     public List<Map<String, Object>> getCustomerHistory(Long customerId, int page, int size,
                                                          LocalDate from, LocalDate to) {
-        List<String> accs = accountRepository.findByCustomerId(customerId).stream()
-                .map(a -> a.getAccountNumber()).toList();
-        if (accs.isEmpty()) return List.of();
+        List<String> accs = accountRepository.findByCustomerId(customerId).stream() //find all accounts from customerId
+                .map(a -> a.getAccountNumber()).toList(); //only extract account numbers
+        if (accs.isEmpty()) return List.of(); 
 
-        LocalDateTime f = from == null ? null : from.atStartOfDay();
+        LocalDateTime f = from == null ? null : from.atStartOfDay(); //localdate to localdatetime
         LocalDateTime tEnd = to == null ? null : to.plusDays(1).atStartOfDay();
 
         return transactionRepository.findCustomerHistory(accs, f, tEnd,
                         PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
                 .getContent().stream()
-                .map(t -> Map.<String, Object>of(
+                .map(t -> Map.<String, Object>of( 
                         "transactionId", t.getTransactionId(),
                         "type", t.getType().name(),
                         "amount", t.getAmount(),
                         "status", t.getStatus().name(),
                         "timestamp", t.getCreatedAt()))
-                .toList();
+                .toList(); //map transaction data to a list of maps 
     }
 }

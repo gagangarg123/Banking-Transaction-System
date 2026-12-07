@@ -1,7 +1,7 @@
 
 
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { getAccounts, getAccount, getAccountTransactions, doDeposit, doWithdraw } from '../../api/client.js'
 import { findMyAccounts, mapTransaction } from '../../api/mappers.js'
@@ -14,6 +14,7 @@ const sum = (a) => a.reduce((s, t) => s + t.amount, 0)
 export default function Dashboard() {
   const { user } = useAuth()
   const nav = useNavigate()
+  const loc = useLocation()
   const [acc, setAcc] = useState(null)
   const [accounts, setAccounts] = useState([])
   const [selIdx, setSelIdx] = useState(0)
@@ -37,10 +38,22 @@ export default function Dashboard() {
     if (!user?.customerId) return
     findMyAccounts(getAccounts, user.customerId).then((list) => {
       setAccounts(list || [])
-      if (list?.length) load(list[0])
+      const pre = loc.state?.acc
+      const idx = pre ? list.findIndex((a) => a.accountNumber === pre) : -1
+      const pick = idx >= 0 ? idx : 0
+      setSelIdx(pick)
+      if (list?.length) load(list[pick])
+      if (loc.state?.form === 'deposit' || loc.state?.form === 'withdraw') openForm(loc.state.form)
     })
       .catch(() => setLoadErr('Could not load your account. Check that the server is running and try again.'))
   }, [user])
+
+  // Refetch when returning to the tab (e.g. after a transfer on another page)
+  useEffect(() => {
+    const onFocus = () => { if (acc) load(acc) }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [acc])
 
   const switchAccount = (i) => { setSelIdx(i); load(accounts[i]) }
 
@@ -111,22 +124,6 @@ export default function Dashboard() {
       </div>}>
 
       {loadErr && <div className="alert" role="alert">{loadErr}</div>}
-
-      {form && (
-        <form className="card" style={{ maxWidth: 480 }} onSubmit={submit}>
-          <h3>{form === 'deposit' ? 'Deposit money' : 'Withdraw money'}</h3>
-          {msg && <div className="alert" role="alert">{msg}</div>}
-          <div className="f">
-            <label htmlFor="amt">Amount (₹)</label>
-            <input id="amt" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-          <div className="lrow"><span className="k">Account</span><span>{no} – {inr(acc?.balance ?? 0)}</span></div>
-          <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-            <button className="btn p" disabled={busy}>{busy ? 'Processing…' : 'Confirm ' + form}</button>
-            <button type="button" className="btn" onClick={() => setForm(null)} disabled={busy}>Cancel</button>
-          </div>
-        </form>
-      )}
       {!form && msg && <div className="alert info" role="status">{msg}</div>}
 
       <div className="grid g211">
@@ -160,6 +157,22 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {form && (
+        <form className="card" style={{ maxWidth: 480, margin: '14px 0' }} onSubmit={submit}>
+          <h3>{form === 'deposit' ? 'Deposit money' : 'Withdraw money'}</h3>
+          {msg && <div className="alert" role="alert">{msg}</div>}
+          <div className="f">
+            <label htmlFor="amt">Amount (₹)</label>
+            <input id="amt" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </div>
+          <div className="lrow"><span className="k">Account</span><span>{no} – {inr(acc?.balance ?? 0)}</span></div>
+          <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+            <button className="btn p" disabled={busy}>{busy ? 'Processing…' : 'Confirm ' + form}</button>
+            <button type="button" className="btn" onClick={() => setForm(null)} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      )}
+
       <div className="grid g21">
         <div className="card">
           <h3>Money in and out, last 7 days</h3>
@@ -176,10 +189,43 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {accounts.length > 1 && (
+        <div className="card" style={{ margin: '14px 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h3 style={{ margin: 0 }}>My Accounts</h3>
+            <Link className="lnk" to="/customer/my-accounts">View all</Link>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            {(accounts.length > 4 ? accounts.slice(0, 2) : accounts).map((a) => (
+              <div key={a.accountNumber} style={{
+                border: '1px solid var(--line)', borderRadius: 10, padding: '12px 14px',
+                background: 'var(--bg)',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <b style={{ fontSize: 13 }}>{a.accountType === 'CURRENT' ? 'Current' : 'Savings'}</b>
+                  {a.accountNumber === no && <span className="sub" style={{ fontSize: 11 }}>Viewing</span>}
+                </div>
+                <div className="sub" style={{ fontSize: 12, marginTop: 2 }}>•••• {String(a.accountNumber).slice(-4)}</div>
+                <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>{inr(a.balance ?? 0)}</div>
+              </div>
+            ))}
+            {accounts.length > 4 && (
+              <Link to="/customer/my-accounts" style={{
+                border: '1px dashed var(--line)', borderRadius: 10, padding: '12px 14px',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                textDecoration: 'none', color: 'var(--acc)', fontWeight: 600, fontSize: 13,
+              }}>
+                +{accounts.length - 2} more
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="grid g21">
         <div className="card">
           <h3>Recent activity <Link className="lnk" to="/customer/transactions">View all</Link></h3>
-          <ActivityList rows={txs.slice(0, 6)} me={no} />
+          <ActivityList rows={txs.slice(0, 5)} me={no} />
         </div>
         <div className="card">
           <h3>Send money</h3>

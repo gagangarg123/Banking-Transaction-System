@@ -41,6 +41,12 @@ public class ReportController {
         return reportService.getFailureSummary();
     }
 
+    // GET /api/reports/failed-transaction-rows — raw failed_transaction rows (admin page)
+    @GetMapping("/failed-transaction-rows")
+    public List<com.banking.transaction.models.FailedTransaction> failedTransactionRows() {
+        return reportService.getFailedTransactionRows();
+    }
+
     // GET /api/reports/daily-transaction-amounts?from=YYYY-MM-DD&to=YYYY-MM-DD
     @GetMapping("/daily-transaction-amounts")
     public List<Map<String, Object>> dailyAmounts(@RequestParam String from,
@@ -52,12 +58,12 @@ public class ReportController {
     // GET /api/reports/customer/{customerId}/transactions?page=0&size=10&from=&to=
     @GetMapping("/customer/{customerId}/transactions")
     public List<Map<String, Object>> customerHistory(@PathVariable Long customerId,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "0") int page, //pagination used for transactions 
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String from, 
             @RequestParam(required = false) String to) {
         return reportService.getCustomerHistory(customerId, page, size,
-                from == null ? null : java.time.LocalDate.parse(from),
+                from == null ? null : java.time.LocalDate.parse(from), //parse string to localdate
                 to == null ? null : java.time.LocalDate.parse(to));
     }
 }

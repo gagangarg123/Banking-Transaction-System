@@ -60,7 +60,7 @@ public class AccountService {
 
         // 4. Validate account type
         Account.AccountType accountType =
-                parseAccountType(request.getAccountType());
+                parseAccountType(request.getAccountType()); //converted in enum to string
 
         // 5. Validate initial balance
         BigDecimal balance = request.getBalance() != null

@@ -5,8 +5,8 @@ import Logo from './Logo.jsx'
 
 
 const NAV = {
-  customer: [['dashboard', 'Dashboard', 'dash'], ['account', 'Account', 'acc'], ['transactions', 'Transactions', 'tx'], ['transfer', 'Transfer', 'tr'], ['profile', 'Profile', 'pr']],
-  admin: [['dashboard', 'Dashboard', 'dash'], ['customers', 'Customers', 'cu'], ['account', 'Account', 'acc'], ['failed', 'Failed transactions', 'fail'], ['reports', 'Reports', 'rep']],
+  customer: [['dashboard', 'Dashboard', 'dash'], ['my-accounts', 'My Accounts', 'acc'], ['transactions', 'Transactions', 'tx'], ['transfer', 'Transfer', 'tr'], ['profile', 'Profile', 'pr']],
+  admin: [['dashboard', 'Dashboard', 'dash'], ['customers', 'Customers', 'cu'], ['account', 'Account', 'acc'], ['transactions', 'Transactions', 'tx'], ['failed', 'Failed transactions', 'fail'], ['reports', 'Reports', 'rep']],
 }
 
 export default function Layout({ role }) {

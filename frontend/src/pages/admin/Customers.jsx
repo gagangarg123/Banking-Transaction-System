@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getCustomers, getAccounts, createCustomer, createAccount, freezeAccount, unfreezeAccount } from '../../api/client.js'
 import { Page, Tag, fdate, inr } from '../../components/ui.jsx'
 
@@ -6,6 +6,7 @@ const genAccNo = () => '5' + String(Math.floor(Math.random() * 1e11)).padStart(1
 const blankCust = () => ({ name: '', email: '', phone: '', password: '' })
 const blankAcc = () => ({ customerId: '', accountType: 'SAVINGS', balance: '0' })
 const toUiStatus = (s) => (s === 'ACTIVE' ? 'Active' : s === 'FROZEN' ? 'Frozen' : s)
+const SIZES = [10, 25, 50, 100]
 
 // ---------- Create CUSTOMER only ----------
 function AddCustomer({ onClose, onCreated }) {
@@ -129,6 +130,9 @@ export default function Customers() {
   const [customers, setCustomers] = useState([])
   const [accounts, setAccounts]   = useState([])
   const [q, setQ] = useState('')
+  const [status, setStatus] = useState('All')
+  const [size, setSize] = useState(10)
+  const [page, setPage] = useState(0)
   const [adding, setAdding] = useState(null)   // 'customer' | 'account' | null
 
   const load = () => {
@@ -148,8 +152,15 @@ export default function Customers() {
     if (list.length === 0) rows.push({ ...c, acc: null })
     else list.forEach((a) => rows.push({ ...c, acc: a }))
   })
-  const filtered = rows.filter((r) =>
-    `${r.name} ${r.email} ${r.phone} ${r.acc?.accountNumber || ''}`.toLowerCase().includes(q.toLowerCase()))
+  const filtered = useMemo(() => rows.filter((r) => {
+    const s = q.trim().toLowerCase()
+    const matchQ = !s || `${r.name} ${r.email} ${r.phone} ${r.acc?.accountNumber || ''}`.toLowerCase().includes(s)
+    return matchQ && (status === 'All' || (r.acc?.status || 'NONE') === status || (status === 'NONE' && !r.acc))
+  }), [rows, q, status])
+
+  const pages = Math.max(1, Math.ceil(filtered.length / size))
+  const safePage = Math.min(page, pages - 1)
+  const pageRows = filtered.slice(safePage * size, safePage * size + size)
 
   const toggleFreeze = async (acc) => {
     try {
@@ -170,10 +181,28 @@ export default function Customers() {
       {adding === 'customer' && <AddCustomer onClose={() => setAdding(null)} onCreated={load} />}
       {adding === 'account' && <AddAccount customers={customers} onClose={() => setAdding(null)} onCreated={load} />}
       <div className="card">
-        <div className="filters"><input placeholder="Search by name, email, phone or account" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="rep-form" style={{ marginBottom: 12 }}>
+          <div className="f" style={{ flex: 1, minWidth: 180 }}>
+            <label htmlFor="cq">Search</label>
+            <input id="cq" placeholder="Name, email, phone or account" value={q}
+              onChange={(e) => { setQ(e.target.value); setPage(0) }} />
+          </div>
+          <div className="f">
+            <label htmlFor="cs">Status</label>
+            <select id="cs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }}>
+              <option>All</option><option>ACTIVE</option><option>FROZEN</option><option>INACTIVE</option><option>NONE</option>
+            </select>
+          </div>
+          <div className="f">
+            <label htmlFor="csz">Rows</label>
+            <select id="csz" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(0) }}>
+              {SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </div>
+        </div>
         <div className="scroll"><table>
           <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Account</th><th>Type</th><th>Balance</th><th>Status</th><th /></tr></thead>
-          <tbody>{filtered.map((r, i) => (
+          <tbody>{pageRows.map((r, i) => (
             <tr key={r.acc ? r.acc.accountNumber : 'noacc-' + r.id + '-' + i}>
               <td>{r.name}</td><td>{r.email}</td><td>{r.phone}</td>
               <td>{r.acc?.accountNumber || '—'}</td>
@@ -188,6 +217,14 @@ export default function Customers() {
             </tr>
           ))}</tbody>
         </table></div>
+        {filtered.length === 0 && <p className="k">No customers match your filters.</p>}
+        <div className="pager">
+          <span className="sub">Page {safePage + 1} of {pages} · {filtered.length} rows</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn s" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Previous</button>
+            <button className="btn s" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>Next</button>
+          </div>
+        </div>
       </div>
     </Page>
   )

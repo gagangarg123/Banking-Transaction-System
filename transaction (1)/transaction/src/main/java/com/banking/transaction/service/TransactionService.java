@@ -15,7 +15,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -23,7 +22,6 @@ import java.util.List;
 public class TransactionService {
 
     private static final Logger log = LoggerFactory.getLogger(TransactionService.class);
-
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final FailedTransactionRepository failedTransactionRepository;
@@ -536,7 +534,7 @@ public TransactionResponse withdraw(TransactionRequest request) {
     }
 
     private TransactionResponse toResponse(Transaction txn) {
-        return new TransactionResponse(
+        TransactionResponse r = new TransactionResponse(
                 txn.getTransactionId(),
                 txn.getStatus().name(),
                 txn.getType().name() + (txn.getFailureReason() != null
@@ -544,5 +542,8 @@ public TransactionResponse withdraw(TransactionRequest request) {
                 txn.getAmount(),
                 txn.getSourceAccount(),
                 txn.getDestinationAccount());
+        r.setType(txn.getType().name());
+        r.setTimestamp(txn.getCreatedAt());
+        return r;
     }
 }

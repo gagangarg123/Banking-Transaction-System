@@ -99,6 +99,8 @@ export const getTopAccounts = () => api("/api/reports/top-accounts");
 
 export const getFailedByReason = () => api("/api/reports/failed-transactions");
 
+export const getFailedRows = () => api("/api/reports/failed-transaction-rows");
+
 export const getDailyAmounts = (from, to) =>
   api(`/api/reports/daily-transaction-amounts?from=${from}&to=${to}`);
 

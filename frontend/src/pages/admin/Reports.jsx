@@ -1,84 +1,3 @@
-// import { useEffect, useState } from 'react'
-// import { getAllTransactions, getDailySummary, getTopAccounts } from '../../api/client.js'
-// import { Page, inr } from '../../components/ui.jsx'
-
-// function downloadCsv(rows, name) {
-//   const csv = rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
-//   const a = document.createElement('a')
-//   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-//   a.download = name
-//   a.click()
-// }
-
-// export default function Reports() {
-//   const [txs, setTxs] = useState([])
-//   const [summary, setSummary] = useState(null)
-//   const [top, setTop] = useState([])
-//   const today = new Date().toISOString().slice(0, 10)
-
-//   useEffect(() => {
-//     getAllTransactions().then(setTxs).catch(() => {})
-//     getDailySummary(today).then(setSummary).catch(() => {})
-//     getTopAccounts().then(setTop).catch(() => {})
-//   }, [])
-
-//   const failed = txs.filter((t) => t.status === 'FAILED' || t.status === 'REJECTED')
-//   const causes = {}
-//   failed.forEach((t) => { const r = t.message || t.status; causes[r] = (causes[r] || 0) + 1 })
-
-//   const exportRows = txs.map((t) => [t.transactionId, t.timestamp, t.type, t.sourceAccount, t.destinationAccount, t.amount, t.status, t.message])
-
-//   return (
-//     <Page title="Reports" sub="Operational summaries from the backend.">
-//       <div className="grid g2">
-//         <div className="card">
-//           <h3>Today's summary</h3>
-//           {summary ? (
-//             <>
-//               <div className="lrow"><span className="k">Total transactions</span><b>{summary.totalTransactions}</b></div>
-//               <div className="lrow"><span className="k">Success</span><b>{summary.successCount}</b></div>
-//               <div className="lrow"><span className="k">Failed</span><b>{summary.failedCount}</b></div>
-//               <div className="lrow"><span className="k">Rejected</span><b>{summary.rejectedCount}</b></div>
-//               <div className="lrow"><span className="k">Total amount</span><b>{inr(summary.totalAmount)}</b></div>
-//             </>
-//           ) : <p className="k">No data for today.</p>}
-//         </div>
-//         <div className="card">
-//           <h3>Top 10 accounts by volume</h3>
-//           {top.length === 0 && <p className="k">No transactions yet.</p>}
-//           <div className="scroll"><table>
-//             <thead><tr><th>#</th><th>Account</th><th className="r">Transactions</th></tr></thead>
-//             <tbody>{top.map((a, i) => (
-//               <tr key={a.accountNumber}><td>{i + 1}</td><td>{a.accountNumber}</td><td className="r">{a.transactionCount}</td></tr>
-//             ))}</tbody>
-//           </table></div>
-//         </div>
-//       </div>
-//       <div className="card">
-//         <h3>Failure causes</h3>
-//         {Object.keys(causes).length === 0 && <p className="k">No failures recorded.</p>}
-//         {Object.entries(causes).map(([r, n]) => (
-//           <div key={r} style={{ marginBottom: 10 }}>
-//             <div className="lrow" style={{ border: 0, padding: '0 0 4px' }}><span>{r}</span><span className="k">{n}</span></div>
-//             <div className="meter"><b style={{ width: (n / Math.max(failed.length, 1)) * 100 + '%' }} /></div>
-//           </div>
-//         ))}
-//       </div>
-//       <div className="card">
-//         <h3>Available reports</h3>
-//         <div className="scroll"><table>
-//           <thead><tr><th>Report</th><th>Rows</th><th /></tr></thead>
-//           <tbody>
-//             <tr><td>Transaction summary</td><td>{txs.length}</td>
-//               <td className="r"><button className="btn s" onClick={() => downloadCsv([['ID','Time','Type','From','To','Amount','Status','Reason'], ...exportRows], 'transactions.csv')}>Download CSV</button></td></tr>
-//             <tr><td>Failed transaction analysis</td><td>{failed.length}</td>
-//               <td className="r"><button className="btn s" onClick={() => downloadCsv([['ID','Time','Type','From','To','Amount','Status','Reason'], ...exportRows.filter((_, i) => failed.includes(txs[i]))], 'failed.csv')}>Download CSV</button></td></tr>
-//           </tbody>
-//         </table></div>
-//       </div>
-//     </Page>
-//   )
-// }
 
 
 
@@ -148,10 +67,31 @@ const Csv = ({ st, rows, name }) => (
   <button className="btn s" disabled={!st.data || !st.data.length} onClick={() => downloadCsv(rows(), name)}>Download CSV</button>
 )
 
+// Client-side pagination for report tables (server-side only for customer history)
+const PAGE_SIZE = 10
+function usePager(list) {
+  const [page, setPage] = useState(0)
+  const pages = Math.max(1, Math.ceil((list?.length || 0) / PAGE_SIZE))
+  const safe = Math.min(page, pages - 1)
+  const slice = (list || []).slice(safe * PAGE_SIZE, safe * PAGE_SIZE + PAGE_SIZE)
+  const offset = safe * PAGE_SIZE
+  const ctrl = pages > 1 && (
+    <div className="pager">
+      <span className="sub">Page {safe + 1} of {pages} · {list.length} rows</span>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button className="btn s" disabled={safe === 0} onClick={() => setPage(safe - 1)}>Previous</button>
+        <button className="btn s" disabled={safe >= pages - 1} onClick={() => setPage(safe + 1)}>Next</button>
+      </div>
+    </div>
+  )
+  return [slice, ctrl, offset]
+}
+
 /* ---------- Report 1: top 10 accounts ---------- */
 function TopAccounts({ names }) {
   const [st, retry] = useReport(getTopAccounts, [])
   const list = st.data || []
+  const [rows, pager, offset] = usePager(list)
   const max = Math.max(...list.map((r) => Number(r.transactionCount)), 1)
   return (
     <Card title="Top 10 accounts by transaction volume" sub="Completed transactions, money in and out"
@@ -159,9 +99,9 @@ function TopAccounts({ names }) {
       <State st={st} retry={retry} empty="No transactions yet.">
         <div className="scroll"><table>
           <thead><tr><th>#</th><th>Account</th><th>Holder</th><th className="r">Transactions</th><th style={{ width: '24%' }} /></tr></thead>
-          <tbody>{list.map((r, i) => (
+          <tbody>{rows.map((r, i) => (
             <tr key={r.accountNumber}>
-              <td><span className="rank">{i + 1}</span></td>
+              <td><span className="rank">{offset + i + 1}</span></td>
               <td>{r.accountNumber}</td>
               <td>{names[r.accountNumber] || '—'}</td>
               <td className="r">{r.transactionCount}</td>
@@ -169,6 +109,7 @@ function TopAccounts({ names }) {
             </tr>
           ))}</tbody>
         </table></div>
+        {pager}
       </State>
     </Card>
   )
@@ -178,12 +119,13 @@ function TopAccounts({ names }) {
 function FailedByReason() {
   const [st, retry] = useReport(getFailedByReason, [])
   const list = st.data || []
+  const [rows, pager] = usePager(list)
   const total = list.reduce((s, r) => s + Number(r.count), 0)
   return (
     <Card title="Failed transactions by reason" sub={total ? `${total} failed or rejected in total` : 'Grouped by failure reason'}
       action={<Csv st={st} name="failed-by-reason.csv" rows={() => [['Reason', 'Count'], ...list.map((r) => [r.reason, r.count])]} />}>
       <State st={st} retry={retry} empty="No failed transactions. Everything went through.">
-        {list.map((r) => (
+        {rows.map((r) => (
           <div key={r.reason} style={{ marginBottom: 14 }}>
             <div className="lrow" style={{ border: 0, padding: '0 0 6px' }}>
               <span>{pretty(r.reason)}</span>
@@ -192,6 +134,7 @@ function FailedByReason() {
             <div className="meter bad"><b style={{ width: (Number(r.count) / total) * 100 + '%' }} /></div>
           </div>
         ))}
+        {pager}
       </State>
     </Card>
   )
@@ -271,6 +214,7 @@ function AccountsAbove({ names }) {
   const [formErr, setFormErr] = useState('')
   const [st, retry] = useReport(() => getAccountsAbove(th), [th])
   const list = st.data || []
+  const [rows, pager, offset] = usePager(list)
 
   const apply = (e) => {
     e.preventDefault()
@@ -290,9 +234,9 @@ function AccountsAbove({ names }) {
       <State st={st} retry={retry} empty={`No account has more than ${th} transactions.`}>
         <div className="scroll"><table>
           <thead><tr><th>#</th><th>Account</th><th>Holder</th><th className="r">Transactions</th><th className="r">Above limit by</th></tr></thead>
-          <tbody>{list.map((r, i) => (
+          <tbody>{rows.map((r, i) => (
             <tr key={r.accountNumber}>
-              <td><span className="rank">{i + 1}</span></td>
+              <td><span className="rank">{offset + i + 1}</span></td>
               <td>{r.accountNumber}</td>
               <td>{names[r.accountNumber] || '—'}</td>
               <td className="r">{r.transactionCount}</td>
@@ -300,6 +244,7 @@ function AccountsAbove({ names }) {
             </tr>
           ))}</tbody>
         </table></div>
+        {pager}
       </State>
     </Card>
   )
@@ -374,26 +319,40 @@ function CustomerHistory({ customers }) {
 }
 
 /* ---------- page ---------- */
+const REPORT_TABS = [
+  ['top', 'Top accounts'],
+  ['failed', 'Failures by reason'],
+  ['daily', 'Daily amounts'],
+  ['above', 'Accounts above N'],
+  ['history', 'Customer history'],
+]
+
 export default function Reports() {
   const [names, setNames] = useState({})
   const [customers, setCustomers] = useState([])
   const [key, setKey] = useState(0)
+  const [tab, setTab] = useState('top')
 
   useEffect(() => {
     getAccounts().then((a) => setNames(Object.fromEntries((a || []).map((x) => [x.accountNumber, x.customerName])))).catch(() => {})
     getCustomers().then((c) => setCustomers(c || [])).catch(() => {})
   }, [])
 
+  const reload = () => setKey((k) => k + 1)
+
   return (
-    <Page title="Reports" sub="Five operational reports on transactions, failures and accounts."
-      action={<button className="btn" onClick={() => setKey((k) => k + 1)}>Refresh all</button>}>
-      <div className="grid g2">
-        <TopAccounts key={'a' + key} names={names} />
-        <FailedByReason key={'b' + key} />
+    <Page title="Reports" sub="Pick a report to open it — each loads on demand."
+      action={<button className="btn" onClick={reload}>Refresh</button>}>
+      <div className="rep-tabs" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+        {REPORT_TABS.map(([k, label]) => (
+          <button key={k} className={'btn' + (tab === k ? ' p' : '')} onClick={() => setTab(k)}>{label}</button>
+        ))}
       </div>
-      <DailyAmounts key={'c' + key} />
-      <AccountsAbove key={'d' + key} names={names} />
-      <CustomerHistory key={'e' + key} customers={customers} />
+      {tab === 'top' && <TopAccounts key={'a' + key} names={names} />}
+      {tab === 'failed' && <FailedByReason key={'b' + key} />}
+      {tab === 'daily' && <DailyAmounts key={'c' + key} />}
+      {tab === 'above' && <AccountsAbove key={'d' + key} names={names} />}
+      {tab === 'history' && <CustomerHistory key={'e' + key} customers={customers} />}
     </Page>
   )
 }

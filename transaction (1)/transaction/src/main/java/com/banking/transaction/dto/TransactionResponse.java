@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 public class TransactionResponse {
 
     private String transactionId;
+    private String type;                    // DEPOSIT / WITHDRAWAL / TRANSFER / REVERSAL
     private String status;                  // SUCCESS / FAILED / REJECTED
     private String message;
     private BigDecimal amount;
@@ -39,6 +40,14 @@ public class TransactionResponse {
 
     public String getTransactionId() {
         return transactionId;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
     }
 
     public String getStatus() {

@@ -58,7 +58,7 @@ export const Page = ({ title, sub, action, children }) => (
 export const Empty = ({ text }) => <p className="k" style={{ padding: '16px 0' }}>{text}</p>
 
 // shared transaction table for the customer portal
-export function TxTable({ rows, me }) {
+export function TxTable({ rows, me, admin }) {
   if (!rows.length) return <Empty text="No transactions yet. Make your first transfer from the Transfer page." />
   return (
     <div className="scroll">
@@ -66,23 +66,24 @@ export function TxTable({ rows, me }) {
         <thead><tr><th>Reference</th><th>Date</th><th>Description</th><th className="r">Amount</th><th>Status</th></tr></thead>
         <tbody>
           {rows.map((t) => {
-            // const out = t.fromId === me
-                        const out = t.fromAcc === me
+            const out = admin ? t.type === 'WITHDRAWAL' : t.fromAcc === me
+            const sign = admin
+              ? (t.type === 'DEPOSIT' ? '+' : t.type === 'WITHDRAWAL' ? '−' : '')
+              : (out ? '−' : '+')
 
             return (
               <tr key={t.id}>
                 <td>{t.id}</td>
                 <td>{fdate(t.date)}</td>
                 <td>
-
-                  {/* {out ? `Transfer to ${t.toName}` : `Received from ${t.fromName}`} */}
-                                    {describe(t, me)}
-
+                  {admin && t.type === 'TRANSFER'
+                    ? `Transfer ${t.fromAcc || '—'} → ${t.toAcc || '—'}`
+                    : describe(t, me)}
                   {t.remarks && <div className="sub">{t.remarks}</div>}
                   {t.status === 'Failed' && <div className="sub dn">{t.reason}</div>}
                 </td>
-                <td className={'r ' + (!out && t.status === 'Completed' ? 'up' : '')}>
-                  {t.status === 'Completed' ? (out ? '−' : '+') : ''}{inr(t.amount)}
+                <td className={'r ' + (!out && t.status === 'Completed' && !admin ? 'up' : '')}>
+                  {t.status === 'Completed' ? sign : ''}{inr(t.amount)}
                 </td>
                 <td><Tag s={t.status} /></td>
               </tr>
