@@ -182,9 +182,9 @@ export default function Customers() {
       {adding === 'account' && <AddAccount customers={customers} onClose={() => setAdding(null)} onCreated={load} />}
       <div className="card">
         <div className="rep-form" style={{ marginBottom: 12 }}>
-          <div className="f" style={{ flex: 1, minWidth: 180 }}>
+          <div className="f" style={{ flex: 1, minWidth: 260 }}>
             <label htmlFor="cq">Search</label>
-            <input id="cq" placeholder="Name, email, phone or account" value={q}
+            <input id="cq" placeholder="Name, email, phone, account…" value={q} style={{ width: '100%' }}
               onChange={(e) => { setQ(e.target.value); setPage(0) }} />
           </div>
           <div className="f">

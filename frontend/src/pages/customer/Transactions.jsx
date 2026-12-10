@@ -15,6 +15,8 @@ export default function Transactions() {
   const [q, setQ] = useState('')
   const [type, setType] = useState('All')
   const [status, setStatus] = useState('All')
+  const [size, setSize] = useState(10)
+  const [page, setPage] = useState(0)
 
   const load = async (a) => {
     if (!a) return
@@ -42,6 +44,11 @@ export default function Transactions() {
     const text = `${t.id} ${t.fromName} ${t.toName} ${t.remarks}`.toLowerCase()
     return text.includes(q.toLowerCase()) && (type === 'All' || (type === 'Sent') === out) && (status === 'All' || t.status === status)
   })
+
+  const SIZES = [10, 25, 50]
+  const pages = Math.max(1, Math.ceil(filtered.length / size))
+  const safePage = Math.min(page, pages - 1)
+  const pageRows = filtered.slice(safePage * size, safePage * size + size)
 
   return (
     <Page title="Transactions" sub="Everything you sent and received.">
@@ -71,12 +78,27 @@ export default function Transactions() {
           </div>
           <div className="f">
             <label htmlFor="tst">Status</label>
-            <select id="tst" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <select id="tst" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }}>
               <option>All</option><option>Completed</option><option>Failed</option><option>Rejected</option>
             </select>
           </div>
+          <div className="f">
+            <label htmlFor="tsz">Rows</label>
+            <select id="tsz" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(0) }}>
+              {SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </div>
         </div>
-        <TxTable rows={filtered} me={accNo} />
+        <TxTable rows={pageRows} me={accNo} />
+        {filtered.length > 0 && (
+          <div className="pager">
+            <span className="sub">Page {safePage + 1} of {pages} · {filtered.length} transactions</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn s" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>Previous</button>
+              <button className="btn s" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)}>Next</button>
+            </div>
+          </div>
+        )}
       </div>
     </Page>
   )

@@ -43,9 +43,9 @@ export default function Accounts() {
       </div>
       <div className="card">
         <div className="rep-form" style={{ marginBottom: 12 }}>
-          <div className="f" style={{ flex: 1, minWidth: 180 }}>
+          <div className="f" style={{ flex: 1, minWidth: 260 }}>
             <label htmlFor="aq">Search</label>
-            <input id="aq" placeholder="Account number or holder name" value={q}
+            <input id="aq" placeholder="Account no. or name…" value={q} style={{ width: '100%' }}
               onChange={(e) => { setQ(e.target.value); setPage(0) }} />
           </div>
           <div className="f">
