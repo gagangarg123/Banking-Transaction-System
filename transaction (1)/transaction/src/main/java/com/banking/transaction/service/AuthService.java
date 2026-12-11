@@ -3,7 +3,9 @@ package com.banking.transaction.service;
 import com.banking.transaction.dto.LoginRequest;
 import com.banking.transaction.dto.LoginResponse;
 import com.banking.transaction.exception.ApiException;
+import com.banking.transaction.models.Admin;
 import com.banking.transaction.models.Customer;
+import com.banking.transaction.repository.AdminRepository;
 import com.banking.transaction.repository.CustomerRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,15 +16,17 @@ import java.util.Locale;
 
 @Service
 public class AuthService {
-
     private final CustomerRepository customerRepository;
+    private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     public AuthService(CustomerRepository customerRepository,
+                       AdminRepository adminRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService) {
         this.customerRepository = customerRepository;
+        this.adminRepository = adminRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
@@ -31,12 +35,15 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        // Dev admin — replace with a proper admins table/role column later
-        if ("admin@bankingsystem.com".equals(email)
-                && "admin123".equals(request.getPassword())) {
+        // Admin login — admins table + BCrypt (same flow as customers)
+        Admin admin = adminRepository.findByEmail(email).orElse(null);
+        if (admin != null) {
+            if (!passwordEncoder.matches(request.getPassword(), admin.getPasswordHash())) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+            }
             return new LoginResponse(
-                    jwtService.generateToken(email, "ADMIN"),
-                    email, "Admin", "ADMIN");
+                    jwtService.generateToken(admin.getEmail(), "ADMIN"),
+                    admin.getEmail(), admin.getName(), "ADMIN");
         }
 
         Customer customer = customerRepository.findByEmail(email)
