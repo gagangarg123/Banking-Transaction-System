@@ -58,7 +58,7 @@ public class ReportService {
     // All failed_transaction rows, newest first — for the admin failed-transactions page
     @Transactional(readOnly = true)
     public List<com.banking.transaction.models.FailedTransaction> getFailedTransactionRows() {
-        return failedTransactionRepository.findAllByOrderByCreatedAtDesc();
+        return failedTransactionRepository.findAllRealOrderByCreatedAtDesc();
     }
 
     // Daily totals per transaction type, completed txns only, [from, to] inclusive

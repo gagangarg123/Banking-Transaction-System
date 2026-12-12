@@ -38,11 +38,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             @Param("startOfDay") java.time.LocalDateTime startOfDay);
 
     // Top accounts by transaction volume — counts a txn for BOTH source and destination
+    // Excludes test/perf transaction IDs so reports show real data only
     @Query(nativeQuery = true, value =
         "SELECT acc, COUNT(*) AS cnt FROM (" +
         "  SELECT destination_account AS acc FROM bank_transactions WHERE destination_account IS NOT NULL " +
+        "  AND transaction_id NOT REGEXP '^(TEST|TXN-TEST|IDEM|ROLL|RET|PERF|LOAD|CONC|SEED)' " +
         "  UNION ALL " +
-        "  SELECT source_account AS acc FROM bank_transactions WHERE source_account IS NOT NULL" +
+        "  SELECT source_account AS acc FROM bank_transactions WHERE source_account IS NOT NULL " +
+        "  AND transaction_id NOT REGEXP '^(TEST|TXN-TEST|IDEM|ROLL|RET|PERF|LOAD|CONC|SEED)'" +
         ") t GROUP BY acc ORDER BY cnt DESC LIMIT 10")
     List<Object[]> topAccountsByVolume();
 
@@ -50,8 +53,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     @Query(nativeQuery = true, value =
         "SELECT acc, COUNT(*) AS cnt FROM (" +
         "  SELECT destination_account AS acc FROM bank_transactions WHERE destination_account IS NOT NULL " +
+        "  AND transaction_id NOT REGEXP '^(TEST|TXN-TEST|IDEM|ROLL|RET|PERF|LOAD|CONC|SEED)' " +
         "  UNION ALL " +
-        "  SELECT source_account AS acc FROM bank_transactions WHERE source_account IS NOT NULL" +
+        "  SELECT source_account AS acc FROM bank_transactions WHERE source_account IS NOT NULL " +
+        "  AND transaction_id NOT REGEXP '^(TEST|TXN-TEST|IDEM|ROLL|RET|PERF|LOAD|CONC|SEED)'" +
         ") t GROUP BY acc HAVING cnt > :threshold ORDER BY cnt DESC")
     List<Object[]> accountsAboveTransactionCount(@Param("threshold") long threshold);
 

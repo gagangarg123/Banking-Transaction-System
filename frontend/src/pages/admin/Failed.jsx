@@ -3,6 +3,9 @@ import { getFailedRows } from '../../api/client.js'
 import { Kpi, Page, Tag, ftime, inr } from '../../components/ui.jsx'
 
 const SIZES = [10, 25, 50, 100]
+// real failures only — exclude test/perf transaction IDs
+const TEST_TXN = /^(TEST|TXN-TEST|IDEM|ROLL|RET|PERF|LOAD|CONC|SEED)/i
+const isRealFail = (t) => !TEST_TXN.test(t.transactionId || '')
 const pretty = (s) => String(s || 'Unknown').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())
 
 export default function Failed() {
@@ -13,7 +16,7 @@ export default function Failed() {
 
   useEffect(() => {
     getFailedRows()
-      .then((rows) => setFailed(rows || []))
+      .then((rows) => setFailed((rows || []).filter(isRealFail)))
       .catch(() => {})
   }, [])
 

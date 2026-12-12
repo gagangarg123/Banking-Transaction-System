@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getAccounts, freezeAccount, unfreezeAccount } from '../../api/client.js'
+import { getAccounts, getCustomers, freezeAccount, unfreezeAccount } from '../../api/client.js'
 import { Kpi, Page, Tag, inr } from '../../components/ui.jsx'
 
 const uiStatus = (s) => (s === 'ACTIVE' ? 'Active' : s === 'FROZEN' ? 'Frozen' : s)
 const SIZES = [10, 25, 50, 100]
+// real customers only — exclude test/demo data
+const TEST_EMAIL = /(@t\.com$|@test\.com$|^test|^perf|^conc)/i
+const isRealCustomer = (c) => !TEST_EMAIL.test(c.email || '')
 
 export default function Accounts() {
   const [list, setList] = useState([])
@@ -12,7 +15,14 @@ export default function Accounts() {
   const [size, setSize] = useState(10)
   const [page, setPage] = useState(0)
 
-  const load = () => getAccounts().then(setList).catch(() => {})
+  const load = () => {
+    Promise.all([getAccounts(), getCustomers()])
+      .then(([a, c]) => {
+        const realIds = new Set((c || []).filter(isRealCustomer).map((x) => x.id))
+        setList((a || []).filter((x) => realIds.has(x.customerId)))
+      })
+      .catch(() => {})
+  }
   useEffect(load, [])
 
   const filtered = useMemo(() => list.filter((a) => {

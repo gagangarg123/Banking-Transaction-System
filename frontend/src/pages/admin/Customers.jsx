@@ -7,6 +7,9 @@ const blankCust = () => ({ name: '', email: '', phone: '', password: '' })
 const blankAcc = () => ({ customerId: '', accountType: 'SAVINGS', balance: '0' })
 const toUiStatus = (s) => (s === 'ACTIVE' ? 'Active' : s === 'FROZEN' ? 'Frozen' : s)
 const SIZES = [10, 25, 50, 100]
+// real customers only — exclude test/demo data from integration tests
+const TEST_EMAIL = /(@t\.com$|@test\.com$|^test|^perf|^conc)/i
+const isRealCustomer = (c) => !TEST_EMAIL.test(c.email || '')
 
 // ---------- Create CUSTOMER only ----------
 function AddCustomer({ onClose, onCreated }) {
@@ -107,7 +110,7 @@ function AddAccount({ customers, onClose, onCreated }) {
       <div className="f"><label htmlFor="c">Customer</label>
         <select id="c" required value={f.customerId} onChange={set('customerId')}>
           <option value="">— select customer —</option>
-          {customers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}
+          {customers.filter(isRealCustomer).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}
         </select>
       </div>
       <div className="row">
@@ -145,13 +148,20 @@ export default function Customers() {
   const accsByCust = {}
   accounts.forEach((a) => { (accsByCust[a.customerId] ||= []).push(a) })
 
-  // flatten: one row per (customer, account); customers with no account get one row
+  // real-only counts for header
+  const realCustomers = customers.filter(isRealCustomer)
+  const realCustIds = new Set(realCustomers.map((c) => c.id))
+  const realAccounts = accounts.filter((a) => realCustIds.has(a.customerId))
+
+  // flatten: one row per (customer, account); real customers only
   const rows = []
-  customers.forEach((c) => {
+  customers.filter(isRealCustomer).forEach((c) => {
     const list = accsByCust[c.id] || []
     if (list.length === 0) rows.push({ ...c, acc: null })
     else list.forEach((a) => rows.push({ ...c, acc: a }))
   })
+  // newest customers first — createdAt desc (fallback: id desc)
+  rows.sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id)))
   const filtered = useMemo(() => rows.filter((r) => {
     const s = q.trim().toLowerCase()
     const matchQ = !s || `${r.name} ${r.email} ${r.phone} ${r.acc?.accountNumber || ''}`.toLowerCase().includes(s)
@@ -171,10 +181,10 @@ export default function Customers() {
   }
 
   return (
-    <Page title="Customers" sub={`${customers.length} registered customers, ${accounts.length} accounts.`}
+    <Page title="Customers" sub={`${realCustomers.length} registered customers, ${realAccounts.length} accounts.`}
       action={!adding && (
         <div className="actions">
-          <button className="btn" onClick={() => setAdding('account')}>Add account</button>
+          <button className="btn p" onClick={() => setAdding('account')}>Add account</button>
           <button className="btn p" onClick={() => setAdding('customer')}>Add customer</button>
         </div>
       )}>

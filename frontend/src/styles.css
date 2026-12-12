@@ -32,6 +32,7 @@ main{flex:1;min-width:0;overflow:auto}
 .grid>.card{margin-bottom:0}
 .card h3{margin:0 0 14px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .k{color:var(--mute);font-size:13px}
+.card>.k{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
 .big{font-size:26px;font-weight:500;margin:4px 0 2px;letter-spacing:-.3px}
 .hero{background:var(--side);color:#fff;border-color:var(--side)}
 .hero .k,.hero .sub{color:#9fb2c8}
@@ -47,7 +48,10 @@ tbody tr:hover{background:var(--bg)}
 .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
 .t-ok{background:var(--okbg);color:var(--ok)}.t-bad{background:var(--badbg);color:var(--bad)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-n{background:var(--accbg);color:var(--acc)}
 .btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block}
-.btn:hover{border-color:var(--acc)}
+.btn{transition:all .15s ease;box-shadow:0 1px 2px rgba(16,42,67,.06)}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,42,67,.12)}
+.btn.p:hover{background:var(--acc);filter:brightness(1.08);border-color:var(--acc)}
+.btn:active{transform:translateY(0)}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.s{padding:4px 10px;font-size:13px}
 .btn.wide{width:100%;padding:10px}
@@ -195,6 +199,7 @@ main{flex:1;min-width:0;overflow:auto}
 .grid>.card{margin-bottom:0}
 .card h3{margin:0 0 14px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .k{color:var(--mute);font-size:13px}
+.card>.k{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
 .big{font-size:26px;font-weight:500;margin:4px 0 2px;letter-spacing:-.3px}
 .hero{background:var(--side);color:#fff;border-color:var(--side)}
 .hero .k,.hero .sub{color:#9fb2c8}
@@ -210,7 +215,10 @@ tbody tr:hover{background:var(--bg)}
 .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500}
 .t-ok{background:var(--okbg);color:var(--ok)}.t-bad{background:var(--badbg);color:var(--bad)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-n{background:var(--accbg);color:var(--acc)}
 .btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block}
-.btn:hover{border-color:var(--acc)}
+.btn{transition:all .15s ease;box-shadow:0 1px 2px rgba(16,42,67,.06)}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,42,67,.12)}
+.btn.p:hover{background:var(--acc);filter:brightness(1.08);border-color:var(--acc)}
+.btn:active{transform:translateY(0)}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.s{padding:4px 10px;font-size:13px}
 .btn.wide{width:100%;padding:10px}

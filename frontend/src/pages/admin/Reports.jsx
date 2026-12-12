@@ -88,9 +88,9 @@ function usePager(list) {
 }
 
 /* ---------- Report 1: top 10 accounts ---------- */
-function TopAccounts({ names }) {
+function TopAccounts({ names, realAccs }) {
   const [st, retry] = useReport(getTopAccounts, [])
-  const list = st.data || []
+  const list = (st.data || []).filter((r) => !realAccs || realAccs.size === 0 || realAccs.has(r.accountNumber))
   const [rows, pager, offset] = usePager(list)
   const max = Math.max(...list.map((r) => Number(r.transactionCount)), 1)
   return (
@@ -208,12 +208,12 @@ function DailyAmounts() {
 }
 
 /* ---------- Report 4: accounts above N transactions ---------- */
-function AccountsAbove({ names }) {
+function AccountsAbove({ names, realAccs }) {
   const [input, setInput] = useState('3')
   const [th, setTh] = useState(3)
   const [formErr, setFormErr] = useState('')
   const [st, retry] = useReport(() => getAccountsAbove(th), [th])
-  const list = st.data || []
+  const list = (st.data || []).filter((r) => !realAccs || realAccs.size === 0 || realAccs.has(r.accountNumber))
   const [rows, pager, offset] = usePager(list)
 
   const apply = (e) => {
@@ -327,16 +327,33 @@ const REPORT_TABS = [
   ['history', 'Customer history'],
 ]
 
+// real customers/accounts only — exclude test/demo data
+const TEST_EMAIL = /(@t\.com$|@test\.com$|^test|^perf|^conc)/i
+const isRealCustomer = (c) => !TEST_EMAIL.test(c.email || '')
+
 export default function Reports() {
   const [names, setNames] = useState({})
   const [customers, setCustomers] = useState([])
   const [key, setKey] = useState(0)
   const [tab, setTab] = useState('top')
 
+  const [accounts, setAccounts] = useState([])
+
   useEffect(() => {
-    getAccounts().then((a) => setNames(Object.fromEntries((a || []).map((x) => [x.accountNumber, x.customerName])))).catch(() => {})
-    getCustomers().then((c) => setCustomers(c || [])).catch(() => {})
+    getAccounts().then((a) => {
+      const list = a || []
+      setAccounts(list)
+      setNames(Object.fromEntries(list.map((x) => [x.accountNumber, x.customerName])))
+    }).catch(() => {})
+    getCustomers().then((c) => setCustomers((c || []).filter(isRealCustomer))).catch(() => {})
   }, [])
+
+  // account numbers belonging to real customers only
+  const realAccs = new Set(
+    accounts
+      .filter((a) => customers.some((c) => c.id === a.customerId))
+      .map((a) => a.accountNumber)
+  )
 
   const reload = () => setKey((k) => k + 1)
 
@@ -348,10 +365,10 @@ export default function Reports() {
           <button key={k} className={'btn' + (tab === k ? ' p' : '')} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
-      {tab === 'top' && <TopAccounts key={'a' + key} names={names} />}
+      {tab === 'top' && <TopAccounts key={'a' + key} names={names} realAccs={realAccs} />}
       {tab === 'failed' && <FailedByReason key={'b' + key} />}
       {tab === 'daily' && <DailyAmounts key={'c' + key} />}
-      {tab === 'above' && <AccountsAbove key={'d' + key} names={names} />}
+      {tab === 'above' && <AccountsAbove key={'d' + key} names={names} realAccs={realAccs} />}
       {tab === 'history' && <CustomerHistory key={'e' + key} customers={customers} />}
     </Page>
   )

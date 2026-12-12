@@ -4,6 +4,9 @@ import { Page, TxTable } from '../../components/ui.jsx'
 import { mapTransaction } from '../../api/mappers.js'
 
 const SIZES = [10, 25, 50, 100]
+// real transactions only — exclude test/perf transaction IDs
+const TEST_TXN = /^(TEST|TXN-TEST|IDEM|ROLL|RET|PERF|LOAD|CONC|SEED)/i
+const isRealTxn = (t) => !TEST_TXN.test(t.transactionId || t.id || '')
 
 export default function Transactions() {
   const [txs, setTxs] = useState([])
@@ -17,7 +20,7 @@ export default function Transactions() {
 
   useEffect(() => {
     getAllTransactions()
-      .then((list) => setTxs((list || []).map((t) => mapTransaction(t, ''))))
+      .then((list) => setTxs((list || []).filter(isRealTxn).map((t) => mapTransaction(t, ''))))
       .catch(() => {})
   }, [])
 
